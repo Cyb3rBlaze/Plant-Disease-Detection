@@ -5,13 +5,13 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, random_split
 
 from dataset import PlantDiseaseImageDataset, custom_collate
-from model import PlantDiseaseResNet
+from model import PlantDiseaseModel
 
 # -----------------------
 # 1. Config
 # -----------------------
-data_dir = "/home/akaashyup/Desktop/Plant Disease Detection/PlantVillage/"
-batch_size = 256
+data_dir = "/root/.cache/kagglehub/datasets/emmarex/plantdisease/versions/1/PlantVillage/"
+batch_size = 128
 num_epochs = 10
 learning_rate = 1e-3
 val_split = 0.2
@@ -39,20 +39,28 @@ train_loader = DataLoader(
     train_dataset,
     batch_size=batch_size,
     shuffle=True,
-    collate_fn=custom_collate
+    collate_fn=custom_collate,
+    num_workers=8,              # try 4, 8, 12
+    pin_memory=True,
+    persistent_workers=True,
+    prefetch_factor=4
 )
 
 val_loader = DataLoader(
     val_dataset,
     batch_size=batch_size,
     shuffle=False,
-    collate_fn=custom_collate
+    collate_fn=custom_collate,
+    num_workers=8,              # try 4, 8, 12
+    pin_memory=True,
+    persistent_workers=True,
+    prefetch_factor=4
 )
 
 # -----------------------
 # 3. Model
 # -----------------------
-model = PlantDiseaseResNet()
+model = PlantDiseaseModel()
 model = model.to(device)
 
 # -----------------------
@@ -153,5 +161,5 @@ for epoch in range(num_epochs):
 
     if val_acc > best_val_accuracy:
         best_val_accuracy = val_acc
-        torch.save(model.state_dict(), "best_plant_disease_resnet.pth")
+        torch.save(model.state_dict(), "best_plant_disease_mobilenet.pth")
         print(f"Saved new best model with Val Acc: {best_val_accuracy:.4f}")

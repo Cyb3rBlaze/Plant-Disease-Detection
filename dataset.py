@@ -2,7 +2,7 @@ import os
 
 import torch
 from torch.utils.data import Dataset
-import torchvision.io as io
+from torchvision.io import read_image, ImageReadMode
 
 
 class PlantDiseaseImageDataset(Dataset):
@@ -38,29 +38,19 @@ class PlantDiseaseImageDataset(Dataset):
     def __getitem__(self, index):
         image_path, label = self.pairs[index]
 
-        img_tensor = io.read_image(image_path)
-
-        # Force all images to 3 channels
-        if img_tensor.shape[0] == 4:
-            # RGBA -> RGB, drop alpha channel
-            img_tensor = img_tensor[:3]
-        elif img_tensor.shape[0] == 1:
-            # Grayscale -> RGB
-            img_tensor = img_tensor.repeat(3, 1, 1)
-
-        # Convert uint8 image to float32 in range [0, 1]
-        img_tensor = img_tensor.to(torch.float32) / 255.0
-
+        img_tensor = read_image(
+            image_path,
+            mode=ImageReadMode.RGB
+        )
+    
         if self.transform:
             img_tensor = self.transform(img_tensor)
-
+    
         return img_tensor, label
 
 
 def custom_collate(batch):
     data = [item[0] for item in batch]
-    target = [item[1] for item in batch]
-    
-    
+    target = [item[1] for item in batch]    
 
-    return torch.stack(data), torch.tensor(target, dtype=torch.long)
+    return torch.stack(data).to(torch.float32), torch.tensor(target, dtype=torch.long)
